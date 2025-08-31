@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Our Story — For You ❤️</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --phone-w:360px; --phone-h:720px;
+    --bg-a:#081021; --bg-b:#0f1730;
+    --accent1:#ff6b9f; --accent2:#7c5cff;
+    --muted:#bfcfe0;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-a),var(--bg-b));display:grid;place-items:center;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color: #eef3f8}
+  /* phone frame */
+  .phone{width:var(--phone-w);height:var(--phone-h);border-radius:26px;overflow:hidden;position:relative;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.22));box-shadow:0 30px 80px rgba(0,0,0,.6);border:10px solid rgba(7,10,14,0.9)}
+  .glass{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 100% 0%, rgba(255,255,255,0.03), transparent 40%)}
+
+  /* center area */
+  .center{position:absolute;inset:18% 6% 22% 6%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:4}
+  .title{
+    font-weight:700;
+    font-size:1.35rem;
+    line-height:1.2;
+    max-width:92%;
+    text-align:center;
+    margin-bottom:12px;
+    /* gradient text */
+    background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 14px 30px rgba(124,92,255,0.08));
+  }
+  .typing{display:inline-block; min-height:46px; vertical-align:middle;}
+  .cursor{display:inline-block;width:6px;height:22px;background:linear-gradient(180deg,var(--accent1),var(--accent2));border-radius:3px;margin-left:8px;vertical-align:middle;animation:blink 1s steps(1) infinite}
+  @keyframes blink{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+
+  /* characters area */
+  .chars{position:absolute;left:8%;right:8%;bottom:10%;display:flex;gap:12px;align-items:flex-end;justify-content:center;z-index:5}
+  .char{width:90px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .avatar{font-size:46px;transform-origin:center;animation:float 2.2s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .bubble{background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));color:var(--muted);padding:8px 10px;border-radius:12px;font-size:0.92rem;max-width:140px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,0.45)}
+  .bubble.small{font-size:0.84rem;padding:6px 8px;max-width:120px}
+
+  /* overlay tap-to-start */
+  .overlay{position:absolute;inset:0;background:linear-gradient(180deg, rgba(2,6,12,0.76), rgba(2,6,12,0.45));z-index:12;display:grid;place-items:center;gap:10px;padding:20px}
+  .tapBox{background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#081018;padding:12px 18px;border-radius:14px;font-weight:800;cursor:pointer;box-shadow:0 12px 36px rgba(124,92,255,0.12)}
+
+  /* small screen tweaks */
+  @media (max-width:380px){ .title{font-size:1.05rem} .avatar{font-size:40px} .bubble{font-size:.82rem} }
+</style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="glass"></div>
+
+    <div class="center">
+      <div class="title">
+        <span class="typing" id="typingTarget"></span><span class="cursor" id="cursorEl"></span>
+      </div>
+    </div>
+
+    <div class="chars" aria-hidden="true">
+      <div class="char">
+        <div class="avatar">🧸</div>
+        <div class="bubble small" id="bubbleL">...</div>
+      </div>
+      <div class="char">
+        <div class="avatar">🐻‍❄️</div>
+        <div class="bubble small" id="bubbleR">...</div>
+      </div>
+    </div>
+
+    <!-- tap overlay (required on most phones to allow audio) -->
+    <div class="overlay" id="overlay">
+      <div style="text-align:center;color:#dfefff">
+        <div style="font-size:1.05rem;font-weight:700">Tap to Start Our Story</div>
+        <div style="color:var(--muted);margin-top:6px">Tap once — music & story will begin.</div>
+      </div>
+      <div class="tapBox" id="tapStart">Tap to Start ❤️</div>
+    </div>
+  </div>
+
+  <!-- hidden YouTube holder -->
+  <div id="ytHolder" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;"></div>
+
+<script>
+/* ---------------------------
+   Content & typing behavior
+   --------------------------- */
+const MESSAGES = [
+  "Jab tum paas hoti ho, sab kuch theek lagta hai.",
+  "Kabhi kabhi chhoti chhoti baaton pe hum ladte hain...",
+  "Par phir bhi tum bina adhura sa lagta hoon main.",
+  "Har narazgi ke baad tumhara muskurana mera sabse bada inaam hai.",
+  "Main roz ek naya iraada karta hoon — tumhe khush rakhne ka.",
+  "Kahani hamari choti si ho, magar pyaar gehra hai. ❤️"
+];const BUBBLES = [
+  // Polar bear thoda attitude, teddy pyaar se manne
+  ["Hmmm... thoda gussa hoon abhi bhi 😒","Mujhe maaf kar de, galti ho gayi 🙏"],
+
+  ["Achha, par yaad rahe, agli baar dhyaan rakhna 😏","Main sach mein sudhar jaunga, tumhare liye 💖"],
+
+  ["Bas ek baar aur, par promise yaad rahe 😎","Haan haan, ek aur mauka de do, main sab thik kar dunga 💝"],
+
+  ["Ab theek hai, phir se shuruaat karte hain 😌","Har din tumhe khush dekhna mera iraada hai ❤️"],
+
+  ["Hamari kahani gehri hai, aur yeh chalti rahegi... attitude ke saath 😘","Aur main hamesha tumhare pyaar me aur bhi zyada sudharunga 💖"],
+
+  // Teddy side se cute shayari
+  ["😘❤️🌎","Tumhari muskaan meri duniya hai, ❤️","Aur main chahta hoon ki har din tumhare saath ho, bas yahi dua hai 💌"]
+];
+
+
+
+const typingTarget = document.getElementById('typingTarget');
+const cursorEl = document.getElementById('cursorEl');
+const bubbleL = document.getElementById('bubbleL');
+const bubbleR = document.getElementById('bubbleR');
+
+let msgIndex = 0, charIndex = 0;
+const TYPING_SPEED = 42;
+const HOLD_MS = 12000;
+
+function typeLoop(){
+  const text = MESSAGES[msgIndex];
+  if(charIndex <= text.length){
+    typingTarget.textContent = text.slice(0,charIndex);
+    charIndex++;
+    setTimeout(typeLoop, TYPING_SPEED + Math.random()*14);
+  } else {
+    // show small bubbled lines under chars
+    const [l,r] = BUBBLES[msgIndex % BUBBLES.length];
+    bubbleL.textContent = l;
+    bubbleR.textContent = r;
+    setTimeout(()=> {
+      // clear small bubbles and advance
+      bubbleL.textContent = '...';
+      bubbleR.textContent = '...';
+      charIndex = 0;
+      msgIndex = (msgIndex + 1) % MESSAGES.length;
+      setTimeout(typeLoop, 350);
+    }, HOLD_MS);
+  }
+}
+
+/* ---------------------------
+   Decorative initializers
+   --------------------------- */
+function spawnFloating(parent, emoji, interval, sizeRange=[16,36]){
+  return setInterval(()=>{
+    const el = document.createElement('div');
+    el.style.position='absolute';
+    el.style.left = (10 + Math.random()*80) + '%';
+    el.style.bottom = '-8%';
+    el.style.fontSize = (sizeRange[0] + Math.random()*(sizeRange[1]-sizeRange[0])) + 'px';
+    el.style.pointerEvents='none';
+    el.style.opacity = 0.9;
+    el.style.transform = 'translateY(0)';
+    el.style.transition = 'transform 6s linear, opacity 6s linear';
+    el.textContent = emoji;
+    parent.appendChild(el);
+    // animate
+    requestAnimationFrame(()=> {
+      el.style.transform = 'translateY(-420px) rotate(' + (Math.random()*360) + 'deg)';
+      el.style.opacity = 0;
+    });
+    setTimeout(()=> el.remove(), 6100);
+  }, interval);
+}
+const petalsRoot = document.getElementById('phone').querySelector('.petals') || (() => {
+  const d=document.createElement('div'); d.className='petals'; d.style.position='absolute'; d.style.inset='0'; d.style.pointerEvents='none'; d.style.zIndex=3; document.getElementById('phone').appendChild(d); return d;
+})();
+
+const heartsRoot = document.getElementById('phone').querySelector('.floatHearts') || (() => {
+  const d=document.createElement('div'); d.className='floatHearts'; d.style.position='absolute'; d.style.inset='0'; d.style.pointerEvents='none'; d.style.zIndex=3; document.getElementById('phone').appendChild(d); return d;
+})();
+const worldsRoot = document.getElementById('phone').querySelector('.floatWorlds') || (() => {
+  const d=document.createElement('div'); 
+  d.className='floatWorlds'; 
+  d.style.position='absolute'; 
+  d.style.inset='0'; 
+  d.style.pointerEvents='none'; 
+  d.style.zIndex=3; 
+  document.getElementById('phone').appendChild(d); 
+  return d;
+})();
+
+const petalSpawner = spawnFloating(petalsRoot, '🌸', 900, [12,28]);
+const heartSpawner = spawnFloating(heartsRoot, '💖', 1200, [14,30]);
+const worldSpawner = spawnFloating(worldsRoot, '🌎', 1400,[16,32]);
+/* ---------------------------
+   YouTube player (start ~30s)
+   --------------------------- */
+const YT_ID = 'rOUuGvJkBrQ';
+let YTplayer = null;
+
+function loadYouTubeAPI(){
+  return new Promise(res=>{
+    if(window.YT && window.YT.Player) return res();
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    document.body.appendChild(s);
+    window.onYouTubeIframeAPIReady = () => res();
+    // safety fallback
+    setTimeout(()=>res(), 7000);
+  });
+}
+function createPlayer(startSeconds=30){
+  if(!window.YT || !window.YT.Player) {
+    // fallback: create normal iframe with start param
+    const iframe = document.createElement('iframe');
+    iframe.style.width='1px'; iframe.style.height='1px'; iframe.style.position='fixed'; iframe.style.left='-9999px';
+    iframe.src = `https://www.youtube.com/embed/${YT_ID}?autoplay=1&start=${startSeconds}&loop=1&playlist=${YT_ID}&controls=0&modestbranding=1`;
+    iframe.allow = 'autoplay';
+    document.body.appendChild(iframe);
+    return null;
+  }
+  // create player in hidden holder
+  if(!document.getElementById('yt-inner')) {
+    const div = document.createElement('div'); div.id='yt-inner'; document.getElementById('ytHolder').appendChild(div);
+  }
+  YTplayer = new YT.Player('yt-inner', {
+    height: '1', width: '1', videoId: YT_ID,
+    playerVars: { autoplay: 1, controls: 0, modestbranding: 1, loop: 1, playlist: YT_ID, start: startSeconds },
+    events: { onReady: (ev) => { try{ ev.target.playVideo(); }catch(e){} } }
+  });
+  return YTplayer;
+}
+
+/* ---------------------------
+   Start sequence after tap
+   --------------------------- */
+const overlay = document.getElementById('overlay');
+const tapStart = document.getElementById('tapStart');
+tapStart.addEventListener('click', async ()=>{
+  overlay.style.display = 'none';
+  await loadYouTubeAPI();
+  createPlayer(30); // start at ~30s
+  // small delay to let user feel music -> start typing
+  setTimeout(()=> { typeLoop(); }, 400);
+});
+
+/* Accessibility: if page loaded on desktop and autoplay allowed, start without tap */
+window.addEventListener('load', async ()=>{
+  // attempt best-effort auto start on desktops (no overlay removal)
+  await loadYouTubeAPI();
+  try{
+    createPlayer(30);
+  }catch(e){}
+});
+</script>
+</body>
+</html>
+```0
